@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Orc Warrior</title>
+<meta property="og:title" content="Orc Warrior"><meta property="og:description" content="Spin him, zoom in, make him swing the axe.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191c;color:#e9e4d8;font:16px/1.5 system-ui,sans-serif}
+#stage{position:relative;height:100vh;height:100svh;background:radial-gradient(circle at 50% 42%,#575c61,#1d2024 72%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{position:absolute;left:20px;top:14px;margin:0;font:700 28px/1.1 Georgia,serif;pointer-events:none}h1 small{display:block;font:14px/1.6 system-ui,sans-serif;color:#d3cec2}
+#bar{position:absolute;left:0;right:0;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
+button{min-height:44px;padding:0 18px;border:1px solid #6b675d;border-radius:6px;background:#22252add;color:#f2ede1;font:600 15px system-ui,sans-serif;cursor:pointer}
+button:hover{background:#363a40}button[aria-pressed=true]{background:#8c2318;border-color:#c4523f}button:focus-visible{outline:3px solid #e8b35a;outline-offset:2px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;pointer-events:none}
+main{max-width:1200px;margin:0 auto;padding:32px 16px 48px}h2{font:700 24px Georgia,serif;margin:0 0 14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}.g img{display:block;width:100%;height:auto;border-radius:6px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script></head>
+<body><div id="stage"><canvas id="c" aria-label="3D orc warrior. Drag to rotate, scroll or pinch to zoom."></canvas>
+<h1>Orc Warrior<small>Drag to spin. Scroll or pinch to zoom.</small></h1><div id="msg" role="status">Loading the orc…</div>
+<div id="bar"><button data-a="Idle" aria-pressed="true">Idle</button><button data-a="Walk" aria-pressed="false">Walk</button><button data-a="Attack" aria-pressed="false">Attack</button><button id="face">Face close-up</button><button id="spin" aria-pressed="false">Auto-spin</button><button id="base" aria-pressed="true">Base</button></div></div>
+<main><h2>Renders</h2><div class="g"><a href="img/full.jpg"><img src="img/full.jpg" width="1200" height="1500" loading="lazy" alt="Full-body render of the orc holding an axe on a stone base"></a><a href="img/face.jpg"><img src="img/face.jpg" width="1200" height="1200" loading="lazy" alt="Close-up of the orc's face with tusks and red war paint"></a></div></main>
+<script type="module">
+import*as T from'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';
+const $=s=>document.querySelector(s),msg=$('#msg'),stage=$('#stage');
+try{
+const r=new T.WebGLRenderer({canvas:$('#c'),antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;
+const s=new T.Scene();s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.45;
+const cam=new T.PerspectiveCamera(30,1,.05,60),o=new OrbitControls(cam,r.domElement);o.enableDamping=true;o.enablePan=false;o.minDistance=.9;o.maxDistance=11;o.maxPolarAngle=1.62;o.autoRotateSpeed=2;
+const L=(c,i,x,y,z)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);s.add(l);return l};
+const k=L(0xffe8cc,3,-3,4.5,4);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-2,right:2,top:2.6,bottom:-1.6});k.shadow.normalBias=.02;L(0xaecbff,.8,4,2,3);L(0xcfe0ff,2.6,2.5,3.5,-4);
+let mix,cur,acts={},base,close=false;
+function view(){const a=stage.clientWidth/stage.clientHeight;if(close){o.target.set(-.02,1.72,.3);cam.position.set(.1,1.76,a<.8?3:2.3)}else{o.target.set(-.05,.88,0);cam.position.copy(o.target).add(new T.Vector3(-.12,.12,1).normalize().multiplyScalar(Math.min(10,a<1?5.4/Math.max(a,.55):5.7)))}o.update()}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();view();
+function play(n){const a=acts[n];if(!a)return;document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===n));if(a===cur&&n!=='Attack')return;a.reset().play();if(cur&&cur!==a)cur.crossFadeTo(a,.2,false);cur=a}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>play(b.dataset.a));
+$('#spin').onclick=e=>{o.autoRotate=!o.autoRotate;e.target.setAttribute('aria-pressed',o.autoRotate)};
+$('#base').onclick=e=>{if(!base)return;base.visible=!base.visible;e.target.setAttribute('aria-pressed',base.visible)};
+$('#face').onclick=e=>{close=!close;e.target.textContent=close?'Full body':'Face close-up';view()};
+new GLTFLoader().load('orc.glb',g=>{g.scene.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;for(const t of['map','normalMap','roughnessMap'])if(m.material[t])m.material[t].anisotropy=8}});base=g.scene.getObjectByName('Orc_Base');s.add(g.scene);mix=new T.AnimationMixer(g.scene);
+for(const c of g.animations)acts[c.name]=mix.clipAction(c);if(acts.Attack){acts.Attack.setLoop(T.LoopOnce);acts.Attack.clampWhenFinished=true}mix.addEventListener('finished',()=>{if(cur===acts.Attack)play('Idle')});play('Idle');msg.remove();window.ready=true},
+p=>{if(p.total)msg.textContent='Loading the orc… '+Math.min(100,Math.round(p.loaded/p.total*100))+'%'},()=>{msg.textContent='The 3D model did not load. Refresh to try again; the images are below.'});
+const ck=new T.Timer();r.setAnimationLoop(()=>{ck.update();mix&&mix.update(Math.min(ck.getDelta(),.1));o.update();r.render(s,cam)});
+}catch(e){msg.textContent='This browser could not start 3D graphics. The images are below.';console.error(e)}
+</script></body></html>
